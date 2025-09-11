@@ -1,10 +1,14 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
-import Image from "next/image";
+import { useRouter, useSearchParams } from 'next/navigation';
 
 export default function Portfolio() {
-  const [activeSection, setActiveSection] = useState('home');
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [activeSection, setActiveSection] = useState('landing');
+  const [selectedProject, setSelectedProject] = useState<typeof portfolioData.projects[0] | null>(null);
 
   // Mock data - replace with your actual information
   const portfolioData = {
@@ -43,17 +47,24 @@ export default function Portfolio() {
   };
 
   const sections = [
-    { id: 'home', label: 'Home', icon: '🏠' },
-    { id: 'about', label: 'About', icon: '👤' },
-    { id: 'projects', label: 'Projects', icon: '💻' },
-    { id: 'contact', label: 'Contact', icon: '📧' }
+    { id: 'landing', label: 'Home' },
+    { id: 'about', label: 'About' },
+    { id: 'projects', label: 'Projects' },
+    { id: 'contact', label: 'Contact' }
   ];
 
-  const [selectedProject, setSelectedProject] = useState(null);
+  // Handle URL routing
+  useEffect(() => {
+    const section = searchParams.get('section');
+    if (section && sections.some(s => s.id === section)) {
+      scrollToSection(section, false);
+    }
+  }, [searchParams]);
 
+  // Handle scroll-based active section detection
   useEffect(() => {
     const handleScroll = () => {
-      const sections = ['home', 'about', 'projects', 'contact'];
+      const sections = ['landing', 'about', 'projects', 'contact'];
       const scrollPosition = window.scrollY + 100;
 
       for (const section of sections) {
@@ -62,6 +73,10 @@ export default function Portfolio() {
           const { offsetTop, offsetHeight } = element;
           if (scrollPosition >= offsetTop && scrollPosition < offsetTop + offsetHeight) {
             setActiveSection(section);
+            // Update URL without triggering scroll
+            const url = new URL(window.location.href);
+            url.searchParams.set('section', section);
+            window.history.replaceState({}, '', url.toString());
             break;
           }
         }
@@ -72,61 +87,50 @@ export default function Portfolio() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const scrollToSection = (sectionId: string) => {
+  const scrollToSection = (sectionId: string, updateUrl: boolean = true) => {
     const element = document.getElementById(sectionId);
     if (element) {
       element.scrollIntoView({ behavior: 'smooth' });
+      setActiveSection(sectionId);
+      
+      if (updateUrl) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('section', sectionId);
+        router.push(url.toString(), { scroll: false });
+      }
     }
   };
 
   return (
-    <div className="min-h-screen bg-black text-white">
-      {/* Navigation Bar */}
-      <nav className="fixed left-0 top-0 h-full w-20 bg-gray-900 border-r border-blue-500 z-50 flex flex-col items-center py-8 space-y-6">
-        {sections.map((section) => (
-          <button
-            key={section.id}
-            onClick={() => scrollToSection(section.id)}
-            className={`w-12 h-12 rounded-lg flex items-center justify-center text-xl transition-all duration-300 ${
-              activeSection === section.id
-                ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/50'
-                : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
-            }`}
-            title={section.label}
-          >
-            {section.icon}
-          </button>
-        ))}
-      </nav>
-
+    <div className="min-h-screen bg-gradient-to-br from-white via-blue-100 to-blue-900 text-gray-900">
       {/* Main Content */}
-      <main className="ml-20">
-        {/* Home Section */}
-        <section id="home" className="min-h-screen flex items-center justify-center bg-gradient-to-br from-black via-gray-900 to-blue-900 relative overflow-hidden">
+      <main className="w-full">
+        {/* Landing Section */}
+        <section id="landing" className="min-h-screen flex items-center justify-center relative overflow-hidden">
           {/* Animated background elements */}
           <div className="absolute inset-0 opacity-20">
             <div className="absolute top-20 left-20 w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
-            <div className="absolute top-40 right-32 w-1 h-1 bg-white rounded-full animate-ping"></div>
+            <div className="absolute top-40 right-32 w-1 h-1 bg-blue-600 rounded-full animate-ping"></div>
             <div className="absolute bottom-32 left-40 w-3 h-3 bg-blue-400 rounded-full animate-pulse delay-1000"></div>
-            <div className="absolute bottom-20 right-20 w-1 h-1 bg-white rounded-full animate-ping delay-500"></div>
+            <div className="absolute bottom-20 right-20 w-1 h-1 bg-blue-600 rounded-full animate-ping delay-500"></div>
           </div>
           
           <div className="text-center z-10 max-w-4xl mx-auto px-8">
             <div className="mb-8">
-              <div className="w-48 h-48 mx-auto mb-6 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-6xl font-bold">
+              <div className="w-80 h-80 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-8xl font-bold shadow-2xl shadow-blue-500/30">
                 👤
               </div>
             </div>
-            <h1 className="text-6xl font-bold mb-4 bg-gradient-to-r from-white to-blue-400 bg-clip-text text-transparent">
+            <h1 className="text-6xl font-bold mb-4 bg-gradient-to-r from-gray-900 to-blue-600 bg-clip-text text-transparent">
               {portfolioData.name}
             </h1>
-            <h2 className="text-2xl text-blue-400 mb-6 font-mono">
+            <h2 className="text-2xl text-blue-600 mb-6 font-mono">
               {portfolioData.industry}
             </h2>
-            <p className="text-xl text-gray-300 max-w-2xl mx-auto leading-relaxed">
+            <p className="text-xl text-gray-700 max-w-2xl mx-auto leading-relaxed mb-8">
               {portfolioData.statement}
             </p>
-            <div className="mt-8 flex justify-center">
+            <div className="flex justify-center">
               <button
                 onClick={() => scrollToSection('about')}
                 className="px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-all duration-300 hover:shadow-lg hover:shadow-blue-500/50"
@@ -138,13 +142,13 @@ export default function Portfolio() {
         </section>
 
         {/* About Section */}
-        <section id="about" className="min-h-screen flex items-center justify-center bg-gray-900 py-20">
+        <section id="about" className="min-h-screen flex items-center justify-center py-20">
           <div className="max-w-4xl mx-auto px-8">
-            <h2 className="text-4xl font-bold mb-8 text-center bg-gradient-to-r from-white to-blue-400 bg-clip-text text-transparent">
+            <h2 className="text-4xl font-bold mb-8 text-center bg-gradient-to-r from-gray-900 to-blue-600 bg-clip-text text-transparent">
               About Me
             </h2>
-            <div className="bg-gray-800 rounded-lg p-8 border border-gray-700">
-              <p className="text-lg text-gray-300 leading-relaxed">
+            <div className="bg-white/80 backdrop-blur-sm rounded-lg p-8 border border-blue-300/50">
+              <p className="text-lg text-gray-700 leading-relaxed">
                 {portfolioData.about}
               </p>
             </div>
@@ -152,23 +156,23 @@ export default function Portfolio() {
         </section>
 
         {/* Projects Section */}
-        <section id="projects" className="min-h-screen py-20 bg-black">
+        <section id="projects" className="min-h-screen py-20">
           <div className="max-w-6xl mx-auto px-8">
-            <h2 className="text-4xl font-bold mb-12 text-center bg-gradient-to-r from-white to-blue-400 bg-clip-text text-transparent">
+            <h2 className="text-4xl font-bold mb-12 text-center bg-gradient-to-r from-gray-900 to-blue-600 bg-clip-text text-transparent">
               Projects
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {portfolioData.projects.map((project) => (
                 <div
                   key={project.id}
-                  className="bg-gray-900 rounded-lg p-6 border border-gray-700 hover:border-blue-500 transition-all duration-300 cursor-pointer hover:shadow-lg hover:shadow-blue-500/20"
+                  className="bg-white/80 backdrop-blur-sm rounded-lg p-6 border border-blue-300/50 hover:border-blue-500 transition-all duration-300 cursor-pointer hover:shadow-lg hover:shadow-blue-400/20"
                   onClick={() => setSelectedProject(project)}
                 >
-                  <div className="w-full h-48 bg-gray-800 rounded-lg mb-4 flex items-center justify-center text-4xl">
+                  <div className="w-full h-48 bg-blue-100/80 rounded-lg mb-4 flex items-center justify-center text-4xl">
                     💻
                   </div>
-                  <h3 className="text-xl font-bold mb-2 text-blue-400">{project.title}</h3>
-                  <p className="text-gray-400 text-sm line-clamp-3">{project.description}</p>
+                  <h3 className="text-xl font-bold mb-2 text-gray-800">{project.title}</h3>
+                  <p className="text-gray-600 text-sm line-clamp-3">{project.description}</p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     {project.tools.slice(0, 3).map((tool) => (
                       <span key={tool} className="px-2 py-1 bg-blue-600 text-xs rounded">
@@ -176,7 +180,7 @@ export default function Portfolio() {
                       </span>
                     ))}
                     {project.tools.length > 3 && (
-                      <span className="px-2 py-1 bg-gray-600 text-xs rounded">
+                      <span className="px-2 py-1 bg-gray-400 text-xs rounded">
                         +{project.tools.length - 3}
                       </span>
                     )}
@@ -188,9 +192,9 @@ export default function Portfolio() {
         </section>
 
         {/* Contact Section */}
-        <section id="contact" className="min-h-screen flex items-center justify-center bg-gray-900 py-20">
+        <section id="contact" className="min-h-screen flex items-center justify-center py-20">
           <div className="max-w-4xl mx-auto px-8 text-center">
-            <h2 className="text-4xl font-bold mb-12 bg-gradient-to-r from-white to-blue-400 bg-clip-text text-transparent">
+            <h2 className="text-4xl font-bold mb-12 bg-gradient-to-r from-gray-900 to-blue-600 bg-clip-text text-transparent">
               Get In Touch
             </h2>
             <div className="flex justify-center space-x-8">
@@ -218,7 +222,7 @@ export default function Portfolio() {
                 📱
               </a>
             </div>
-            <p className="mt-8 text-gray-400">
+            <p className="mt-8 text-gray-700">
               Ready to discuss cybersecurity opportunities
             </p>
           </div>
@@ -227,23 +231,23 @@ export default function Portfolio() {
 
       {/* Project Modal */}
       {selectedProject && (
-        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
-          <div className="bg-gray-900 rounded-lg p-8 max-w-2xl w-full max-h-[80vh] overflow-y-auto border border-gray-700">
+        <div className="fixed inset-0 bg-white bg-opacity-75 flex items-center justify-center z-50 p-4">
+          <div className="bg-white/95 backdrop-blur-sm rounded-lg p-8 max-w-2xl w-full max-h-[80vh] overflow-y-auto border border-blue-300/50">
             <div className="flex justify-between items-start mb-6">
-              <h3 className="text-2xl font-bold text-blue-400">{selectedProject.title}</h3>
+              <h3 className="text-2xl font-bold text-gray-800">{selectedProject.title}</h3>
               <button
                 onClick={() => setSelectedProject(null)}
-                className="text-gray-400 hover:text-white text-2xl"
+                className="text-gray-600 hover:text-gray-900 text-2xl"
               >
                 ×
               </button>
             </div>
-            <div className="w-full h-48 bg-gray-800 rounded-lg mb-6 flex items-center justify-center text-4xl">
+            <div className="w-full h-48 bg-blue-100/80 rounded-lg mb-6 flex items-center justify-center text-4xl">
               💻
             </div>
-            <p className="text-gray-300 mb-6 leading-relaxed">{selectedProject.description}</p>
+            <p className="text-gray-700 mb-6 leading-relaxed">{selectedProject.description}</p>
             <div>
-              <h4 className="text-lg font-semibold mb-3 text-white">Technologies Used:</h4>
+              <h4 className="text-lg font-semibold mb-3 text-gray-800">Technologies Used:</h4>
               <div className="flex flex-wrap gap-2">
                 {selectedProject.tools.map((tool) => (
                   <span key={tool} className="px-3 py-1 bg-blue-600 text-sm rounded">
