@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 export default function Navigation() {
@@ -8,12 +8,12 @@ export default function Navigation() {
   const searchParams = useSearchParams();
   const [activeSection, setActiveSection] = useState('landing');
 
-  const sections = [
+  const sections = useMemo(() => [
     { id: 'landing', label: 'Home' },
     { id: 'about', label: 'About' },
     { id: 'projects', label: 'Projects' },
     { id: 'contact', label: 'Contact' }
-  ];
+  ], []);
 
   useEffect(() => {
     // Set active section based on URL parameter
@@ -21,7 +21,7 @@ export default function Navigation() {
     if (section && sections.some(s => s.id === section)) {
       setActiveSection(section);
     }
-  }, [searchParams]);
+  }, [searchParams, sections]);
 
   // Listen for scroll events to update active section
   useEffect(() => {

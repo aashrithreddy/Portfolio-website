@@ -1,13 +1,12 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense, useMemo, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-export default function Portfolio() {
+function PortfolioContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [activeSection, setActiveSection] = useState('landing');
   const [selectedProject, setSelectedProject] = useState<typeof portfolioData.projects[0] | null>(null);
 
   // Mock data - replace with your actual information
@@ -46,12 +45,25 @@ export default function Portfolio() {
     }
   };
 
-  const sections = [
+  const sections = useMemo(() => [
     { id: 'landing', label: 'Home' },
     { id: 'about', label: 'About' },
     { id: 'projects', label: 'Projects' },
     { id: 'contact', label: 'Contact' }
-  ];
+  ], []);
+
+  const scrollToSection = useCallback((sectionId: string, updateUrl: boolean = true) => {
+    const element = document.getElementById(sectionId);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth' });
+      
+      if (updateUrl) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('section', sectionId);
+        router.push(url.toString(), { scroll: false });
+      }
+    }
+  }, [router]);
 
   // Handle URL routing
   useEffect(() => {
@@ -59,7 +71,7 @@ export default function Portfolio() {
     if (section && sections.some(s => s.id === section)) {
       scrollToSection(section, false);
     }
-  }, [searchParams]);
+  }, [searchParams, sections, scrollToSection]);
 
   // Handle scroll-based active section detection
   useEffect(() => {
@@ -72,7 +84,6 @@ export default function Portfolio() {
         if (element) {
           const { offsetTop, offsetHeight } = element;
           if (scrollPosition >= offsetTop && scrollPosition < offsetTop + offsetHeight) {
-            setActiveSection(section);
             // Update URL without triggering scroll
             const url = new URL(window.location.href);
             url.searchParams.set('section', section);
@@ -86,20 +97,6 @@ export default function Portfolio() {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
-
-  const scrollToSection = (sectionId: string, updateUrl: boolean = true) => {
-    const element = document.getElementById(sectionId);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-      setActiveSection(sectionId);
-      
-      if (updateUrl) {
-        const url = new URL(window.location.href);
-        url.searchParams.set('section', sectionId);
-        router.push(url.toString(), { scroll: false });
-      }
-    }
-  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-blue-100 to-blue-900 text-gray-900">
@@ -260,5 +257,20 @@ export default function Portfolio() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function Portfolio() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-gradient-to-br from-white via-blue-100 to-blue-900 text-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      </div>
+    }>
+      <PortfolioContent />
+    </Suspense>
   );
 }

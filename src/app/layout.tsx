@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Navigation from "@/components/Navigation";
+import { Suspense } from "react";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,7 +29,9 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-gradient-to-br from-white via-blue-100 to-blue-900 text-gray-900 overflow-x-hidden`}
       >
-        <Navigation />
+        <Suspense fallback={<div></div>}>
+          <Navigation />
+        </Suspense>
         {children}
       </body>
     </html>
